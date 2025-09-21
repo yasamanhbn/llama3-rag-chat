@@ -92,3 +92,14 @@ def generate_response(question, relevant_chunks, max_new_tokens=200):
 
     out = generator(prompt, max_new_tokens=max_new_tokens, temperature=0.2, do_sample=True)
     return out[0]["generated_text"][len(prompt):].strip()
+
+if __name__ == "__main__":
+    directory_path = "./news_articles"  # folder with .txt docs
+    index_directory(directory_path)
+
+    q = "Tell me about Databricks"
+    chunks = query_documents(q)
+    answer = generate_response(q, chunks)
+
+    print("\n=== ANSWER ===")
+    print(answer)
