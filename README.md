@@ -17,8 +17,8 @@ Base RAG code and data inspired by [pdichone/rag-intro-chat-with-docs](https://g
 Clone this repo:
 
 ```bash
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/yasamanhbn/llama3-rag-chat.git
+cd llama3-rag-chat
 ```
 
 Install dependencies:
