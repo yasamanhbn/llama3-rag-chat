@@ -54,7 +54,7 @@ def load_documents_from_directory(directory_path):
 
 def split_text(text, chunk_size=1000, overlap=20):
     chunks, start = [], 0
-    while start < len(text):
+    while start < len(text) - overlap:
         end = min(start + chunk_size, len(text))
         chunks.append(text[start:end])
         start = end - overlap
@@ -64,18 +64,40 @@ def get_embedding(text):
     return embed_model.encode(text, convert_to_numpy=True).tolist()
 
 def index_directory(directory_path):
-    docs = load_documents_from_directory(directory_path)
-    chunked = []
-    for doc in docs:
-        chunks = split_text(doc["text"])
-        for i, chunk in enumerate(chunks):
-            chunked.append({"id": f"{doc['id']}_chunk{i+1}", "text": chunk})
+    """
+    Index documents into Chroma in a memory-efficient streaming mode.
+    Each document is loaded, split into chunks, embedded, and immediately upserted.
+    Nothing large stays in RAM.
+    """
+    total_docs = 0
+    total_chunks = 0
 
-    for c in chunked:
-        emb = get_embedding(c["text"])
-        collection.upsert(ids=[c["id"]], documents=[c["text"]], embeddings=[emb])
+    for filename in os.listdir(directory_path):
+        if not filename.endswith(".txt"):
+            continue
 
-    print(f"Indexed {len(chunked)} chunks from {len(docs)} documents.")
+        file_path = os.path.join(directory_path, filename)
+        with open(file_path, "r", encoding="utf-8") as f:
+            text = f.read()
+
+        chunks = split_text(text)
+        print(f"Indexing {len(chunks)} chunks from {filename}...")
+
+        # Batch embeddings for speed and stability
+        embeddings = embed_model.encode(chunks, batch_size=32, convert_to_numpy=True)
+
+        for i, emb in enumerate(embeddings):
+            chunk_id = f"{filename}_chunk{i+1}"
+            collection.upsert(
+                ids=[chunk_id],
+                documents=[chunks[i]],
+                embeddings=[emb.tolist()]
+            )
+
+        total_docs += 1
+        total_chunks += len(chunks)
+
+    print(f"✅ Indexed {total_chunks} chunks from {total_docs} documents.")
 
 def query_documents(question, n_results=3):
     q_emb = get_embedding(question)
